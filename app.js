@@ -261,7 +261,9 @@ const VULN_I1={ 'Villa':0,'Appartement Immeuble':0.2,'Maison en bande':0.4,'Cour
 const VULN_I4={ 'Moins de 15000 FCFA':1,'15000-25000 FCFA':0.7,'25000-50000 FCFA':0.5,'50000-100000 FCFA':0.3,'100000-200000 FCFA':0.1,'200000-500000 FCFA':0 };
 const VULN_I6={ 'Fosse septique':0.2,'A côté de la cour':0.7,'Dans la rue/Dans la nature':1,'Autre :':1 }; // proxy assainissement via eauxUsees
 const VULN_I7={ 'Propriétaire':0.2,'Locataire':0.4 };
-const VULN_I8={ 'Commerce':0,'Artisan/Metier':0,'Employe/Cadre':0,'Transport':0,'Enseignant':0,'Securite/Forces':0,'Sante':0,'Ouvrier':0,'Agriculture':0,'Religieux':0,'Retraite':0.5,'Menagere/Foyer':0.8,'Sans emploi':1,'Autre':0.5,'Non precise':0.5 };
+// I8 activite : base sur le cadre d'exercice de la profession (formalite de l'emploi), plus
+// pertinent pour la vulnerabilite que la seule categorie de profession (secteur d'activite).
+const VULN_I8={ 'Public':0, 'Privé':0.2, 'Libéral':0.3, 'Retraité':0.5, 'Informel':0.7, 'Ménage':0.8 };
 const VULN_I9={ 'Sans niveau':1,'Primaire':0.75,'Secondaire':0.25,'Supérieur':0 };
 const VULN_CHARGE={ 'Aucun':0,'1 à 3':2,'4 à 5':4.5,'6 à 10':8,'plus de 10':12 };
 const VULN_PIECE={ '1 pièce':1,'2 pièces':2,'3 pièces':3,'4 pièces et plus':4.5 };
@@ -288,7 +290,7 @@ let VULN_BYQ={}; // score moyen de vulnerabilite par quartier
 function computeVulnerability(){
   DATA.forEach(d=>{
     const parts=[ vulnLookup(VULN_I1,d.typeConstruction), vulnPeuplement(d), vulnLookup(VULN_I4,d.depenses),
-      vulnLookup(VULN_I6,d.eauxUsees), vulnLookup(VULN_I7,d.statutLogement), vulnLookup(VULN_I8,d.professionCat),
+      vulnLookup(VULN_I6,d.eauxUsees), vulnLookup(VULN_I7,d.statutLogement), vulnLookup(VULN_I8,d.cadreProfession),
       vulnLookup(VULN_I9,d.instruction) ].filter(x=>x!=null);
     d.vulnN=parts.length;
     // score en pleine precision (la classification se fait sur le score exact, pas arrondi, pour
