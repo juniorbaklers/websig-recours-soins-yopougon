@@ -239,6 +239,7 @@
           <div class="switch"><input type="checkbox" id="vulnZnh" checked><label for="vulnZnh">Zones non habitées</label></div>
           <div class="switch"><input type="checkbox" id="vulnCom" checked><label for="vulnCom">Limites des communes voisines</label></div>
           <div class="switch"><input type="checkbox" id="vulnPts" checked><label for="vulnPts">Points des enquêtés</label></div>
+          <div class="switch"><input type="checkbox" id="vulnCtr" checked><label for="vulnCtr">Centres de santé</label></div>
           <div class="vuln-quick"><button type="button" data-q="fig1">Figure 1</button><button type="button" data-q="clear">Effacer</button></div>
           <div id="vulnSummary" class="note"></div>
           <div id="vulnInfo" class="note" style="color:var(--brand)"></div>
@@ -258,15 +259,18 @@
     $('vulnOp').oninput=e=>{ S.opacity=e.target.value/100; $('vulnOpVal').textContent=e.target.value; if(V) refresh(); };
     $('vulnZnh').onchange=e=>{ S.znh=e.target.checked; if(V) refresh(); };
     $('vulnCom').onchange=e=>{ S.communes=e.target.checked; if(V) refresh(); };
+    // centres de sante : meme etat que la case "Centres de sante (108)" des options de la carte
+    const setCentres=on=>{ const c=$('centresToggle'); $('vulnCtr').checked=on; if(c&&c.checked!==on){ c.checked=on; c.dispatchEvent(new Event('change')); } };
+    $('vulnCtr').onchange=e=>setCentres(e.target.checked);
     $('vulnPts').onchange=e=>{ S.points=e.target.checked; document.documentElement.classList.toggle('vuln-hide-enq',!S.points); };
     ctl.querySelectorAll('.vuln-quick button').forEach(b=>b.onclick=()=>{
-      if(b.dataset.q==='fig1'){ S.global='kernel'; S.ind=-1; S.points=false; }
-      else { S.global='none'; S.ind=-1; S.points=true; }
+      if(b.dataset.q==='fig1'){ S.global='kernel'; S.ind=-1; S.points=false; setCentres(false); }
+      else { S.global='none'; S.ind=-1; S.points=true; setCentres(true); }
       $('vulnGlobal').value=S.global; $('vulnInd').value=S.ind; $('vulnPts').checked=S.points;
       if(S.global!=='none') go(); else { if(V) refresh(); document.documentElement.classList.toggle('vuln-hide-enq',false); map.closePopup(); }
     });
     // legende flottante dediee
-    legendCtl=L.control({position:'bottomleft'});
+    legendCtl=L.control({position:'bottomright'});
     legendCtl.onAdd=function(){ const d=L.DomUtil.create('div','legendbox vuln-legend'); d.id='vulnLegend'; d.style.display='none';
       d.innerHTML='<div class="lgh"><b>Vulnérabilité</b><span id="vulnLegToggle" title="Réduire / agrandir">–</span></div><div class="lgbody" id="vulnLegendBody"></div>';
       L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; };
@@ -302,7 +306,7 @@
 .vuln-legend .vl-src{margin-top:6px;font-size:10px;color:var(--muted,#777)}
 .vuln-pixel{image-rendering:pixelated;image-rendering:crisp-edges}
 .vuln-commune-lbl{font:italic 600 11px/16px 'Segoe UI',Arial,sans-serif;color:#555;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff}
-.vuln-hide-enq .leaflet-enqGlow-pane,.vuln-hide-enq .marker-cluster{display:none!important}
+.vuln-hide-enq .leaflet-enqGlow-pane,.vuln-hide-enq .marker-cluster,.vuln-hide-enq .legendbox:not(.vuln-legend){display:none!important}
 .vuln-pop .vp-h{font-weight:700;margin:6px 0 2px;font-size:12px}
 .vuln-pop .vp-h:first-child{margin-top:0}
 .vuln-pop .vp-lvl{display:flex;align-items:center;gap:6px;font-size:12px}
@@ -326,6 +330,7 @@
     if(q){ document.querySelector('.vuln-ctl').classList.remove('collapsed');
       const n=parseInt(q,10); S.global='kernel'; S.ind=(n>=2&&n<=8)?n-2:-1; S.points=false;
       document.getElementById('vulnGlobal').value='kernel'; document.getElementById('vulnInd').value=S.ind; document.getElementById('vulnPts').checked=false;
+      document.getElementById('vulnCtr').onchange({target:{checked:false}});
       loadData().then(refresh); }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
