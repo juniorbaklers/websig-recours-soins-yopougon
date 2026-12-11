@@ -22,7 +22,7 @@
     {c:'#4b0a5c',w:2.8,s:4.8,dash:true,  lab:'Nettement supérieur à la moyenne'}
   ];
   const ZNH_COL='#e8e8e8';
-  const S={ global:'none', ind:-1, opacity:0.85, znh:true, communes:true, points:true };
+  const S={ global:'none', ind:-1, opacity:0.85, trameOp:0.7, znh:true, communes:true, points:true };
   let V=null, loading=null, panes=false, svgR=null, defsDone=false;
   let kernelLayer=null, gridLayer=null, trameLayer=null, znhLayer=null, communesLayer=null, legendCtl=null, panelCtl=null;
 
@@ -143,6 +143,8 @@
     });
   }
 
+  // opacite des trames : appliquee a tout le calque des hachures (traits + lisere blanc)
+  function applyTrameOp(){ const p=map.getPane('vulnTrame'); if(p) p.style.opacity=S.trameOp; }
   // ---------- rafraichissement general ----------
   function refresh(){
     if(!V) return;
@@ -157,6 +159,7 @@
     buildZnh(); on(znhLayer,any&&S.znh);
     buildCommunes(); on(communesLayer,any&&S.communes);
     buildTrame(S.ind); if(trameLayer){ trameLayer.addTo(map); ensureDefs(); }
+    applyTrameOp();
     document.documentElement.classList.toggle('vuln-hide-enq',!S.points);
     renderLegend(); renderSummary();
   }
@@ -254,6 +257,8 @@
           <select class="sel" id="vulnInd"><option value="-1">— Aucun —</option></select>
           <label class="lbl">Opacité des couleurs (<span id="vulnOpVal">85</span> %)</label>
           <input type="range" id="vulnOp" min="20" max="100" value="85">
+          <label class="lbl">Opacité des trames (<span id="vulnTrOpVal">70</span> %)</label>
+          <input type="range" id="vulnTrOp" min="10" max="100" value="70">
           <div class="switch"><input type="checkbox" id="vulnZnh" checked><label for="vulnZnh">Zones non habitées</label></div>
           <div class="switch"><input type="checkbox" id="vulnCom" checked><label for="vulnCom">Limites des communes voisines</label></div>
           <div class="switch"><input type="checkbox" id="vulnPts" checked><label for="vulnPts">Points des enquêtés</label></div>
@@ -275,6 +280,7 @@
     $('vulnGlobal').onchange=e=>{ S.global=e.target.value; go(); };
     $('vulnInd').onchange=e=>{ S.ind=+e.target.value; if(S.ind>=0&&S.global==='none'){ S.global='kernel'; $('vulnGlobal').value='kernel'; } go(); };
     $('vulnOp').oninput=e=>{ S.opacity=e.target.value/100; $('vulnOpVal').textContent=e.target.value; if(V) refresh(); };
+    $('vulnTrOp').oninput=e=>{ S.trameOp=e.target.value/100; $('vulnTrOpVal').textContent=e.target.value; applyTrameOp(); };
     $('vulnZnh').onchange=e=>{ S.znh=e.target.checked; if(V) refresh(); };
     $('vulnCom').onchange=e=>{ S.communes=e.target.checked; if(V) refresh(); };
     // centres de sante : meme etat que la case "Centres de sante (108)" des options de la carte
