@@ -36,14 +36,32 @@
     if(loading) return loading;
     setInfo('Chargement des couches de vulnérabilité…');
     loading=new Promise((res,rej)=>{
-      const s=document.createElement('script'); s.src='data/vulnerabilite.js?v=20261211';
-      s.onload=()=>{ V=window.VULN; setInfo(''); res(V); };
+      const s=document.createElement('script'); s.src='data/vulnerabilite.js?v=20261211c';
+      s.onload=()=>{ V=window.VULN; decodeAll(); setInfo(''); res(V); };
       s.onerror=()=>{ loading=null; setInfo('⚠ Impossible de charger data/vulnerabilite.js'); rej(); };
       document.body.appendChild(s);
     });
     return loading;
   }
   function setInfo(t){ const el=document.getElementById('vulnInfo'); if(el) el.innerHTML=t; }
+
+  // ---------- decodage des geometries (UTM 30N en metres, deltas entiers) -> lat/lng ----------
+  function utm2ll(x,y){ // inverse de la projection UTM zone 30N (WGS 84)
+    const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep2=e2/(1-e2),lon0=-3*Math.PI/180;
+    x-=500000; const M=y/k0, mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2*e2*e2/256)), e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+    const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+    const C1=ep2*Math.cos(p1)**2, T1=Math.tan(p1)**2, N1=a/Math.sqrt(1-e2*Math.sin(p1)**2), R1=a*(1-e2)/(1-e2*Math.sin(p1)**2)**1.5, D=x/(N1*k0);
+    const lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
+    const lon=lon0+(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(p1);
+    return [lat*180/Math.PI, lon*180/Math.PI];
+  }
+  function decRing(e){ const out=[]; let x=V.utm.ox,y=V.utm.oy; for(let i=0;i<e.length;i+=2){ x+=e[i]; y+=e[i+1]; out.push(utm2ll(x,y)); } return out; }
+  function decPolys(ps){ return ps.map(p=>p.map(decRing)); }
+  function decodeAll(){
+    V.ind.forEach(ind=>ind.trame.forEach(f=>{ if(!f.g){ f.g=decPolys(f.e); delete f.e; } }));
+    V.znh=V.znh.map(z=>Array.isArray(z[0][0])&&typeof z[0][0][0]==='number'&&z[0][0].length>2?decPolys(z):z);
+    V.communes.forEach(c=>{ if(!c.g){ c.g=decPolys(c.e); delete c.e; } });
+  }
 
   // ---------- panes (ordre d'empilement) ----------
   function ensurePanes(){
@@ -331,6 +349,7 @@
       const n=parseInt(q,10); S.global='kernel'; S.ind=(n>=2&&n<=8)?n-2:-1; S.points=false;
       document.getElementById('vulnGlobal').value='kernel'; document.getElementById('vulnInd').value=S.ind; document.getElementById('vulnPts').checked=false;
       document.getElementById('vulnCtr').onchange({target:{checked:false}});
+      document.documentElement.classList.add('vuln-hide-enq');
       loadData().then(refresh); }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
