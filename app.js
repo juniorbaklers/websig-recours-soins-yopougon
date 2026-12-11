@@ -64,7 +64,9 @@ const ORD = {
   vulnClass:['Faible','Modérée','Élevée','Très élevée'],
   vulnQClass:['Faible','Modérée','Élevée','Très élevée'],
   // Niveaux de l'indice de vulnerabilite multidimensionnel (voir section 1quater)
-  mdClass:['Non vulnérable','Vulnérable','Très vulnérable']
+  mdClass:['Non vulnérable','Vulnérable','Très vulnérable'],
+  // Niveau de vulnerabilite sociodemographique de la these (indice des 7 indicateurs, 5 classes a intervalles egaux)
+  vClasse:['Très faible','Faible','Modérée','Forte','Très forte']
 };
 
 // DIMS = pour chaque variable (cle technique), son libelle lisible affiche
@@ -106,7 +108,9 @@ const DIMS = {
   // Indice de vulnerabilite socio-economique (voir section 1ter)
   vulnClass:'Vulnérabilité socio-éco (individu)', vulnQClass:'Vulnérabilité moyenne du quartier',
   // Indice de vulnerabilite multidimensionnel (voir section 1quater)
-  mdClass:'Vulnérabilité multidimensionnelle (individu)'
+  mdClass:'Vulnérabilité multidimensionnelle (individu)',
+  // Indice de vulnerabilite sociodemographique de la these (QGIS, 7 indicateurs)
+  vClasse:'Vulnérabilité sociodémographique (thèse)'
 };
 
 // NUM = les variables numeriques (montants + distances calculees en SIG). Traitees a part car on calcule
@@ -115,7 +119,8 @@ const NUM = { coutConsultation:'Coût de la consultation (FCFA)', coutMax:'Coût
   dAny:'Distance au centre le plus proche (m)', dPub:'Distance au centre public le plus proche (m)', dPrim:'Distance au 1er contact le plus proche (m)',
   nearestDist:'Distance au centre le plus proche — calculée (m)',
   vulnScore:'Vulnérabilité socio-éco — score (0-1)', vulnQScore:'Vulnérabilité moyenne du quartier (0-1)',
-  mdQK:'Vulnérabilité multidimensionnelle — score quartier (0-4)' };
+  mdQK:'Vulnérabilité multidimensionnelle — score quartier (0-4)',
+  vIndice:'Indice de vulnérabilité sociodémographique — thèse (0-1)' };
 
 // Couches spatiales injectees par centres.js, yopougon.js et grille.js
 const CENTRES = window.CENTRES || [];
@@ -450,6 +455,7 @@ const CATS={}; Object.keys(DIMS).forEach(k=>CATS[k]=catsOf(k));
 // colorFor(cle, valeur, forChart) : couleur d'une modalite.
 // forChart=true (graphiques) -> toujours la palette active.
 // forChart absent (carte) -> couleurs semantiques initiales pour Oui/Non et couverture, palette pour le reste.
+const V_THESE_COL={'Très faible':'#1a9641','Faible':'#a6d96a','Modérée':'#ffffbf','Forte':'#fdae61','Très forte':'#d7191c'};
 function colorFor(key,val,forChart){
   const v=(val||'').trim();
   const pal=MAP_PALETTES[mapStyle.palette]||PAL;
@@ -457,6 +463,8 @@ function colorFor(key,val,forChart){
   // du plus clair (Faible) au plus soutenu (Tres elevee). Carte et graphiques partagent la meme echelle.
   if((key==='vulnClass'||key==='vulnQClass') && VULN_ORD.includes(v)) return vulnLevelColor(v);
   if(key==='mdClass' && MD_ORD.includes(v)) return mdLevelColor(v);
+  // niveau de vulnerabilite de la these : memes couleurs que les cartes QGIS (Figure 1)
+  if(key==='vClasse' && V_THESE_COL[v]) return V_THESE_COL[v];
   if(!forChart){ // la carte conserve ses couleurs initiales, independantes de la palette des graphiques
     if((key==='coverClass'||key==='coverClassPub') && COVER_COL[v]) return COVER_COL[v]; // classes de marche
   }
@@ -826,6 +834,7 @@ function popupHtml(d){
     ['Distance estimée',d.nearestDist!=null?d.nearestDist+' m':null],
     ['Temps de marche',d.walkMin!=null?'~'+d.walkMin+' min':null],
     ['Statut de couverture',d.coverClass],
+    ['Vulnérabilité (thèse)',d.vClasse?d.vClasse+(typeof d.vIndice==='number'?' ('+d.vIndice.toFixed(3).replace('.',',')+')':''):null],
     ['Mode de déplacement',d.locomotion],['Coût du transport',d.coutTransport],
     ['Perception distance',d.opinionDistance],['Maladie',d.maladieCat],['Résultat',d.resultatTraitement]]
     .filter(r=>r[1]!=null && r[1]!=='');
@@ -1143,7 +1152,7 @@ async function cloudLoad(){
 // loadFullDataFromCloud() : si une table `enquetes` existe dans Supabase, charge TOUTES
 // les donnees depuis elle (au lieu de data.js). Ainsi, toute modification faite dans
 // pgAdmin/Supabase agit directement sur la plateforme. Repli sur data.js si indisponible.
-const NUM_FIELDS=['id','lat','lng','gLat','gLon','cellId','gCount','gMoved','gMoveDist','gFromNon','gHorsCommune','dAny','dPub','dPrim','coutConsultation','coutMax','loyer'];
+const NUM_FIELDS=['id','lat','lng','gLat','gLon','cellId','gCount','gMoved','gMoveDist','gFromNon','gHorsCommune','dAny','dPub','dPrim','coutConsultation','coutMax','loyer','vIndice','vsLog','vsPeup','vsDep','vsAss','vsStat','vsAct','vsInst'];
 async function loadFullDataFromCloud(){
   const {url,key}=sbCfg(); if(!url||!key) return false;
   try{

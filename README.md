@@ -4,7 +4,7 @@
 
 > Page d'accueil : `index.html` · Plateforme (tableau de bord) : `plateforme.html`
 
-> 726 personnes âgées enquêtées et géolocalisées · 115 variables · données nettoyées et harmonisées.
+> 726 personnes âgées enquêtées et géolocalisées · 115 variables · données nettoyées et harmonisées · positions de la vue échantillonnage et indice de vulnérabilité actualisés depuis QGIS (décembre 2026).
 
 ## 🔗 Voir le rendu en ligne
 
@@ -20,6 +20,7 @@
 - **Onglet Déterminants** (objectif 3) : classement des facteurs (revenu, instruction, assurance, distance…) selon leur influence sur le recours à la médecine moderne.
 - **Outils SIG** : barre d'échelle, coordonnées en direct, mesure de distance, plein écran, vue d'ensemble ; symbologie standard des centres de santé (rond + croix médicale colorée par type) ; points d'enquête interactifs.
 - **Édition des points** : déplacement à la souris, mise à jour auto des coordonnées et de la cellule, sauvegarde locale, export des **données actualisées (CSV)**, génération de **data.js** pour rendre les modifications définitives, et import.
+- **Cartes de vulnérabilité de la thèse** (bouton « Vulnérabilité » en haut à gauche de la carte) : niveau de vulnérabilité sociodémographique global lissé par noyau (Figure 1, 5 classes) ou par carreau de 500 m, et les 7 indicateurs en trames colorées (Figures 2 à 8 : traits bleus sous la moyenne, tiretés prune au-dessus). Clic sur la carte = niveau du lieu et scores du carreau. Lien direct : `plateforme.html?vuln=fig1` ou `?vuln=2` … `?vuln=8`.
 - **8 onglets** : Carte, Vue d'ensemble, Recours aux soins, Déterminants, Perceptions & qualité, Analyse spatiale, Analyse croisée (tableau de contingence), Explorateur (statistiques + export CSV).
 
 ## Principaux résultats
@@ -37,8 +38,10 @@ Analyse détaillée dans [`RAPPORT_ANALYSE.md`](RAPPORT_ANALYSE.md).
 ```
 index.html   Structure de la page + styles (commenté)
 app.js       Toute la logique du tableau de bord (commenté section par section)
+vuln.js      Module des cartes de vulnérabilité de la thèse
 data/
-  data.js               Données nettoyées, intégrées à l'application
+  data.js               Données nettoyées, intégrées à l'application (avec vIndice, vClasse et les 7 scores vs*)
+  vulnerabilite.js      Couches des cartes de vulnérabilité (carreaux, trames, zones non habitées), chargées à la demande
   donnees_nettoyees.csv Données propres (Excel, séparateur ;)
   journal_corrections.csv  Journal des corrections appliquées
 RAPPORT_ANALYSE.md   Rapport d'analyse rédigé
