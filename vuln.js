@@ -25,7 +25,6 @@
   const S={ global:'none', ind:-1, opacity:0.85, znh:true, communes:true, points:true };
   let V=null, loading=null, panes=false, svgR=null, defsDone=false;
   let kernelLayer=null, gridLayer=null, trameLayer=null, znhLayer=null, communesLayer=null, legendCtl=null, panelCtl=null;
-  let pickCanvas=null;
 
   const fmt=(v,d)=>(v==null||isNaN(v))?'—':Number(v).toFixed(d==null?3:d).replace('.',',');
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -36,7 +35,7 @@
     if(loading) return loading;
     setInfo('Chargement des couches de vulnérabilité…');
     loading=new Promise((res,rej)=>{
-      const s=document.createElement('script'); s.src='data/vulnerabilite.js?v=20261211c';
+      const s=document.createElement('script'); s.src='data/vulnerabilite.js?v=20261211d';
       s.onload=()=>{ V=window.VULN; decodeAll(); setInfo(''); res(V); };
       s.onerror=()=>{ loading=null; setInfo('⚠ Impossible de charger data/vulnerabilite.js'); rej(); };
       document.body.appendChild(s);
@@ -103,9 +102,6 @@
   function buildKernel(){
     if(kernelLayer) return;
     kernelLayer=L.imageOverlay(V.kernel.url,V.kernel.bounds,{pane:'vulnColor',opacity:S.opacity,className:'vuln-pixel',interactive:false});
-    // copie de l'image dans un canvas cache pour lire le niveau au clic
-    const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
-      c.getContext('2d').drawImage(img,0,0); pickCanvas=c; }; img.src=V.kernel.url;
   }
   function buildGrid(){
     if(gridLayer) return;
@@ -173,15 +169,19 @@
   function inRing(x,y,r){ let ins=false; for(let i=0,j=r.length-1;i<r.length;j=i++){ const yi=r[i][0],xi=r[i][1],yj=r[j][0],xj=r[j][1];
       if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) ins=!ins; } return ins; }
   function inPoly(x,y,poly){ if(!inRing(x,y,poly[0])) return false; for(let k=1;k<poly.length;k++) if(inRing(x,y,poly[k])) return false; return true; }
+  function ll2utm(lat,lon){ // projection UTM zone 30N (WGS 84)
+    const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep2=e2/(1-e2),lon0=-3*Math.PI/180;
+    const la=lat*Math.PI/180, lo=lon*Math.PI/180, N=a/Math.sqrt(1-e2*Math.sin(la)**2), T=Math.tan(la)**2, C=ep2*Math.cos(la)**2, A=Math.cos(la)*(lo-lon0);
+    const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*la-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*la)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*la)-(35*e2**3/3072)*Math.sin(6*la));
+    return [k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+500000,
+            k0*(M+N*Math.tan(la)*(A*A/2+(5-T+9*C-4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720))];
+  }
+  // niveau lisse (raster de 50 m) au point clique, lu dans la grille de classes de vulnerabilite.js
   function kernelClassAt(latlng){
-    if(!pickCanvas) return null;
-    const b=V.kernel.bounds, R=6378137, my=p=>R*Math.log(Math.tan(Math.PI/4+p*Math.PI/360));
-    const fx=(latlng.lng-b[0][1])/(b[1][1]-b[0][1]), fy=(my(b[1][0])-my(latlng.lat))/(my(b[1][0])-my(b[0][0]));
-    if(fx<0||fx>=1||fy<0||fy>=1) return null;
-    const px=pickCanvas.getContext('2d').getImageData(Math.floor(fx*pickCanvas.width),Math.floor(fy*pickCanvas.height),1,1).data;
-    if(px[3]<10) return null;
-    const hex='#'+[px[0],px[1],px[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
-    const i=V.classes.findIndex(c=>c.col.toLowerCase()===hex); return i<0?null:i;
+    const G=V.kernel.grid; if(!G) return null;
+    const [x,y]=ll2utm(latlng.lat,latlng.lng), c=Math.floor((x-G.x0)/G.ps), r=Math.floor((G.y0-y)/G.ps);
+    if(c<0||c>=G.w||r<0||r>=G.h) return null;
+    const k=+G.c[r*G.w+c]; return k>4?null:k;
   }
   function trameClassAt(latlng){
     if(S.ind<0) return null; const x=latlng.lng,y=latlng.lat;
