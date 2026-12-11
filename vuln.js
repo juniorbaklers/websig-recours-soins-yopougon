@@ -203,7 +203,7 @@
     } else if(S.global!=='kernel'&&S.ind<0) return;
     else h+='<div class="muted vp-note">Hors des carreaux enquêtés (zone non habitée ou hors grille).</div>';
     h+='</div>';
-    L.popup({maxWidth:330,className:'vuln-popup'}).setLatLng(latlng).setContent(h).openOn(map);
+    L.popup({maxWidth:330,className:'vuln-popup',autoPanPaddingTopLeft:L.point(document.querySelector('.vuln-ctl.collapsed')?20:290,20),autoPanPaddingBottomRight:L.point(20,20)}).setLatLng(latlng).setContent(h).openOn(map);
   }
   function trameRange(ind,k){ const b=ind.b.map(v=>fmt(v,3)); return ['≤ '+b[0],b[0]+' – '+b[1],b[1]+' – '+b[2],'> '+b[2]][k]; }
 
@@ -329,11 +329,11 @@
 .vuln-pop .vp-h:first-child{margin-top:0}
 .vuln-pop .vp-lvl{display:flex;align-items:center;gap:6px;font-size:12px}
 .vuln-pop .vp-lvl i{width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.2);display:inline-block;flex:none}
-.vuln-pop .vp-lvl span{color:#777;font-size:11px}
+.vuln-pop .vp-lvl span{opacity:.7;font-size:11px}
 .vuln-pop .vp-t{border-collapse:collapse;margin-top:4px;font-size:11.5px;width:100%}
-.vuln-pop .vp-t td{padding:2px 4px;border-bottom:1px solid #eee;vertical-align:middle}
+.vuln-pop .vp-t td{padding:2px 4px;border-bottom:1px solid rgba(128,128,128,.25);vertical-align:middle}
 .vuln-pop .vp-t td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.vuln-pop .vp-t tr.sel td{background:#f6eefa;font-weight:700}
+.vuln-pop .vp-t tr.sel td{background:rgba(160,40,140,.22);font-weight:700}
 .vuln-pop .vp-note{font-size:10.5px;margin-top:4px}
 `;
     const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
