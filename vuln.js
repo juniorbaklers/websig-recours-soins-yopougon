@@ -35,7 +35,7 @@
     if(loading) return loading;
     setInfo('Chargement des couches de vulnérabilité…');
     loading=new Promise((res,rej)=>{
-      const s=document.createElement('script'); s.src='data/vulnerabilite.js?v=20261211d';
+      const s=document.createElement('script'); s.src='data/vulnerabilite.js?v=20261211g';
       s.onload=()=>{ V=window.VULN; decodeAll(); setInfo(''); res(V); };
       s.onerror=()=>{ loading=null; setInfo('⚠ Impossible de charger data/vulnerabilite.js'); rej(); };
       document.body.appendChild(s);
